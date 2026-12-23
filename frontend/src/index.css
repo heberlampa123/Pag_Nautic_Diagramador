@@ -1,0 +1,239 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+
+/* Modo oscuro: la clase .dark en <html> (la pone el proveedor de tema). */
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    --font-heading: var(--font-sans);
+    --font-sans: 'Geist Variable', sans-serif;
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --color-canvas: var(--canvas);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+    /* Claro: fondo gris azulado suave, tarjetas blancas y azul cobalto como color de acción. */
+    --background: oklch(0.982 0.004 255);
+    --foreground: oklch(0.22 0.03 262);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.22 0.03 262);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.22 0.03 262);
+    --primary: oklch(0.53 0.2 260);
+    --primary-foreground: oklch(0.985 0.003 255);
+    --secondary: oklch(0.955 0.01 255);
+    --secondary-foreground: oklch(0.3 0.035 262);
+    --muted: oklch(0.96 0.007 255);
+    --muted-foreground: oklch(0.52 0.025 260);
+    --accent: oklch(0.95 0.025 258);
+    --accent-foreground: oklch(0.38 0.13 260);
+    --destructive: oklch(0.577 0.215 27);
+    --border: oklch(0.915 0.008 255);
+    --input: oklch(0.885 0.012 255);
+    --ring: oklch(0.6 0.17 260);
+    --radius: 0.625rem;
+    /* Menú lateral azul marino en ambos temas, como la consola de un equipo de red. */
+    --sidebar: oklch(0.225 0.035 264);
+    --sidebar-foreground: oklch(0.82 0.02 260);
+    --sidebar-primary: oklch(0.7 0.15 250);
+    --sidebar-accent: oklch(0.3 0.045 264);
+    --sidebar-accent-foreground: oklch(0.98 0.005 255);
+    --sidebar-border: oklch(1 0 0 / 8%);
+    /* Lienzo de los diagramas y su cuadrícula de puntos. */
+    --canvas: oklch(0.972 0.006 255);
+    --canvas-dot: oklch(0.82 0.015 258);
+}
+
+.dark {
+    --background: oklch(0.165 0.018 264);
+    --foreground: oklch(0.94 0.008 255);
+    --card: oklch(0.205 0.02 264);
+    --card-foreground: oklch(0.94 0.008 255);
+    --popover: oklch(0.225 0.022 264);
+    --popover-foreground: oklch(0.94 0.008 255);
+    --primary: oklch(0.68 0.16 255);
+    --primary-foreground: oklch(0.16 0.03 264);
+    --secondary: oklch(0.26 0.022 264);
+    --secondary-foreground: oklch(0.92 0.01 255);
+    --muted: oklch(0.245 0.02 264);
+    --muted-foreground: oklch(0.7 0.02 258);
+    --accent: oklch(0.28 0.04 262);
+    --accent-foreground: oklch(0.92 0.03 255);
+    --destructive: oklch(0.68 0.19 22);
+    --border: oklch(1 0 0 / 9%);
+    --input: oklch(1 0 0 / 14%);
+    --ring: oklch(0.68 0.16 255 / 70%);
+    --sidebar: oklch(0.135 0.018 264);
+    --sidebar-foreground: oklch(0.78 0.02 260);
+    --sidebar-accent: oklch(0.23 0.03 264);
+    --sidebar-border: oklch(1 0 0 / 7%);
+    --canvas: oklch(0.185 0.018 264);
+    --canvas-dot: oklch(0.34 0.02 262);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    }
+  body {
+    @apply bg-background text-foreground;
+    }
+  html {
+    @apply font-sans antialiased;
+    color-scheme: light;
+    }
+  html.dark {
+    color-scheme: dark;
+    }
+  /* Barras de desplazamiento finas y del color del tema. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklch, var(--muted-foreground) 35%, transparent) transparent;
+    }
+  /* Sin el ojo propio de Edge: el sistema ya trae el suyo. */
+  input::-ms-reveal {
+    display: none;
+    }
+  ::selection {
+    background: color-mix(in oklch, var(--primary) 25%, transparent);
+    }
+}
+
+/* Portada del ingreso: pulso por un cable, nodo que titila e ilustración que flota. */
+@keyframes pulso {
+  from { stroke-dashoffset: 100; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes titilar {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.9; }
+}
+@keyframes flotar {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+/* Inicio: ventana que se enciende y LED de un puerto con tráfico. */
+@keyframes encender {
+  from { opacity: 0.08; }
+  to { opacity: 1; }
+}
+@keyframes parpadeo {
+  0%, 100% { opacity: 1; }
+  45% { opacity: 0.35; }
+  55% { opacity: 1; }
+  80% { opacity: 0.35; }
+  88% { opacity: 1; }
+}
+
+/* Modos del diagrama. En CSS y no en clases de Tailwind: los dobles guiones bajos de React Flow se leerían como espacios. */
+.react-flow__edge {
+  transition: opacity 150ms;
+}
+.seguir-cables .react-flow__edges:has(.react-flow__edge:hover) .react-flow__edge:not(:hover) {
+  opacity: 0.15;
+}
+.modo-mano .react-flow__node,
+.modo-mano .react-flow__pane {
+  cursor: grab !important;
+}
+.modo-mano .react-flow__pane:active {
+  cursor: grabbing !important;
+}
+.modo-borrar .react-flow__edge {
+  cursor: pointer !important;
+}
+.modo-borrar .react-flow__edge:hover .react-flow__edge-path {
+  stroke: var(--color-red-500) !important;
+  stroke-width: 4px !important;
+}
+.modo-borrar .react-flow__node {
+  cursor: not-allowed !important;
+}
+.modo-probar .react-flow__node:is(.react-flow__node-equipo, .react-flow__node-rack) {
+  cursor: pointer !important;
+}
+/* Con un resultado de la prueba de conexión: su recorrido pasa debajo de los íconos y los demás cables se atenúan. */
+.con-recorrido .react-flow__node:is(.react-flow__node-equipo, .react-flow__node-rack) {
+  z-index: 5 !important;
+}
+/* El panel de la prueba ocupa la columna derecha en lugar de los datos del lugar. */
+.columna-topologia:has(> [data-prueba]) > :not([data-prueba]) {
+  display: none;
+}
+.con-recorrido .react-flow__edge {
+  opacity: 0.25;
+}
+
+/* Diagramas con los colores del tema: lienzo, cuadrícula, controles, minimapa y etiquetas. */
+.react-flow {
+  --xy-background-color: var(--canvas);
+  --xy-background-pattern-dots-color: var(--canvas-dot);
+  --xy-controls-button-background-color: var(--card);
+  --xy-controls-button-background-color-hover: var(--muted);
+  --xy-controls-button-color: var(--foreground);
+  --xy-controls-button-color-hover: var(--foreground);
+  --xy-controls-button-border-color: var(--border);
+  --xy-controls-box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+  --xy-minimap-background-color: var(--card);
+  --xy-minimap-mask-background-color: color-mix(in oklch, var(--background) 65%, transparent);
+  --xy-minimap-node-background-color: color-mix(in oklch, var(--muted-foreground) 35%, transparent);
+  --xy-edge-label-background-color: var(--card);
+  --xy-edge-label-color: var(--foreground);
+  --xy-node-color: var(--foreground);
+}
+.react-flow__controls {
+  border-radius: 0.5rem;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+.react-flow__minimap {
+  border-radius: 0.5rem;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+/* Cable que se tiende de puerto a puerto en la vista del rack. */
+@keyframes tender-cable {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+.cable-rack {
+  stroke-dasharray: 1;
+  animation: tender-cable 450ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cable-rack { animation: none; }
+}

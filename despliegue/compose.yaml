@@ -1,0 +1,78 @@
+# Producción. Guía: README.md
+name: nautic
+
+x-app: &app
+    image: nautic:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+        APP_ENV: production
+        APP_DEBUG: 'false'
+        LOG_CHANNEL: stderr
+        LOG_LEVEL: warning
+        DB_CONNECTION: pgsql
+        DB_HOST: pgsql
+        DB_PORT: 5432
+        SESSION_DRIVER: database
+        CACHE_STORE: database
+        QUEUE_CONNECTION: database
+        FILESYSTEM_DISK: local
+        MAIL_MAILER: log
+    volumes:
+        - archivos:/var/www/html/storage/app
+    depends_on:
+        pgsql:
+            condition: service_healthy
+    logging: &registros
+        options:
+            max-size: 10m
+            max-file: '5'
+
+services:
+    app:
+        <<: *app
+        build:
+            context: ..
+            dockerfile: despliegue/Dockerfile
+        ports:
+            - '${PUERTO:-80}:80'
+        healthcheck:
+            test: ['CMD', 'curl', '-fsS', '-o', '/dev/null', 'http://localhost/up']
+            interval: 30s
+            timeout: 5s
+            retries: 3
+            start_period: 20s
+
+    # Tareas programadas (vencimiento de permisos excepcionales).
+    programador:
+        <<: *app
+        user: www-data
+        volumes:
+            - type: volume
+              source: archivos
+              target: /var/www/html/storage/app
+              # Solo app llena el volumen nuevo: si lo hacen varios a la vez, chocan y la instalación falla.
+              volume:
+                  nocopy: true
+        command: php artisan schedule:work
+
+    # Sin puertos publicados: solo se llega desde los otros contenedores.
+    pgsql:
+        image: postgres:18-alpine
+        restart: unless-stopped
+        environment:
+            POSTGRES_DB: ${DB_DATABASE:?Falta DB_DATABASE en .env}
+            POSTGRES_USER: ${DB_USERNAME:?Falta DB_USERNAME en .env}
+            POSTGRES_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env}
+        volumes:
+            - datos:/var/lib/postgresql
+        healthcheck:
+            test: ['CMD', 'pg_isready', '-q', '-h', '127.0.0.1', '-d', '${DB_DATABASE}', '-U', '${DB_USERNAME}']
+            interval: 10s
+            timeout: 5s
+            retries: 5
+        logging: *registros
+
+volumes:
+    datos:
+    archivos:
