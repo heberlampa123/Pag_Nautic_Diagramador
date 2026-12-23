@@ -140,6 +140,7 @@ class ServicioDiagramaLogico
             'visible' => $visible,
             'ubicacion' => $externo && $visible ? "{$d->ambiente->piso->edificio->nombre} / {$d->ambiente->piso->nombre} / {$d->ambiente->nombre}" : null,
             'ip' => $visible ? ($this->ips[$d->id]['ip'] ?? null) : null,
+            'ip_origen' => $visible ? ($this->ips[$d->id]['origen'] ?? null) : null,
             'vlan' => $visible ? ($this->ips[$d->id]['vlan'] ?? null) : null,
             'x' => $posicion['x'] ?? null,
             'y' => $posicion['y'] ?? null,

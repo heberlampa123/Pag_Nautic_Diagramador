@@ -10,6 +10,9 @@ import { Label } from '@/componentes/ui/label'
 import { mensajeError } from '@/funcionalidades/seguridad/errores'
 import { RedesVlan } from '@/funcionalidades/vlans/componentes/RedesVlan'
 import { VlanEquipo } from '@/funcionalidades/vlans/componentes/VlanEquipo'
+import { ElegirRed } from '@/funcionalidades/redes/componentes/ElegirRed'
+import { IpLibres } from '@/funcionalidades/redes/componentes/IpLibres'
+import { ORIGENES_IP } from '@/funcionalidades/redes/origenes'
 import { errores } from '../errores'
 import { useCambiarIp, useIp } from '../hooks'
 import { MASCARAS, moverARed } from '../ipv4'
@@ -17,9 +20,9 @@ import { AgregarMac } from './AgregarMac'
 import { PanelIpv6, RedIpv6 } from './PanelIpv6'
 import type { ConfiguracionRouter, DatosIp, DatosRouter, EstadoIp, OrigenIp } from '../tipos'
 
-const ORIGEN: Record<OrigenIp, { texto: string; color: string }> = {
-  dhcp: { texto: 'Automática (DHCP)', color: 'bg-green-100 text-green-800 dark:bg-green-500/15 dark:text-green-300' },
-  estatica: { texto: 'Manual', color: 'bg-blue-100 text-blue-800 dark:bg-blue-500/15 dark:text-blue-300' },
+const ORIGEN: Record<OrigenIp, { texto: string; color: string; ayuda?: string }> = {
+  dhcp: ORIGENES_IP.dhcp,
+  estatica: ORIGENES_IP.estatica,
   apipa: { texto: 'Sin servidor DHCP (APIPA)', color: 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300' },
   fabrica: { texto: 'IP de fábrica', color: 'bg-muted text-muted-foreground' },
   sin_conexion: { texto: 'Sin cable ni Wi-Fi', color: 'bg-muted text-muted-foreground' },
@@ -79,9 +82,11 @@ function Estado({ dispositivoId, estado: e }: { dispositivoId: number; estado: E
     <div className="grid gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="font-mono text-xl font-semibold">{e.ip ?? '—'}</span>
-        <span className={`rounded-full px-2 py-0.5 text-xs ${origen.color}`}>{origen.texto}</span>
+        <span title={origen.ayuda} className={`rounded-full px-2 py-0.5 text-xs ${origen.color}`}>
+          {origen.texto}
+        </span>
       </div>
-      {e.servidor && <p className="text-xs text-muted-foreground">Entregada por {e.servidor.nombre}</p>}
+      {e.servidor && <p className="text-xs text-muted-foreground">Según el DHCP de {e.servidor.nombre}. Si ya conoce la real, anótela en «Manual».</p>}
       {e.clase === 'router' && e.ip && <p className="text-xs text-muted-foreground">IP del puerto WAN</p>}
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
         {fila('Máscara', e.mascara)}
@@ -165,14 +170,13 @@ function FormularioManual({ dispositivoId, estado: e, alTerminar }: { dispositiv
   const poner = <K extends keyof DatosIp>(k: K, v: DatosIp[K]) => setDatos((d) => ({ ...d, [k]: v }))
   const vacio = (v: string | null) => (v?.trim() ? v.trim() : null)
 
-  function guardar(ev: React.FormEvent) {
-    ev.preventDefault()
-    const enviar = { ...datos, ip: vacio(datos.ip), puerta_enlace: vacio(datos.puerta_enlace), dns: vacio(datos.dns) }
+  function enviarIp(usarReserva = false) {
+    const enviar = { ...datos, usar_reserva: usarReserva, ip: vacio(datos.ip), puerta_enlace: vacio(datos.puerta_enlace), dns: vacio(datos.dns) }
     cambiar.mutate(
       { accion: 'equipo', dispositivoId, datos: enviar },
       {
         onSuccess: () => {
-          toast.success(`IP ${enviar.ip} fijada.`)
+          toast.success(`IP ${enviar.ip} anotada.`)
           alTerminar()
         },
         onError: (err) => setError(errores(err)),
@@ -188,7 +192,10 @@ function FormularioManual({ dispositivoId, estado: e, alTerminar }: { dispositiv
         className="h-8 font-mono"
         placeholder={ejemplo}
         value={datos[k] ?? ''}
-        onChange={(ev) => poner(k, ev.target.value)}
+        onChange={(ev) => {
+          setError({})
+          poner(k, ev.target.value)
+        }}
         aria-invalid={!!error[k]}
       />
       {error[k] && <p className="text-xs text-destructive">{error[k]}</p>}
@@ -196,8 +203,29 @@ function FormularioManual({ dispositivoId, estado: e, alTerminar }: { dispositiv
   )
 
   return (
-    <form className="grid gap-2 rounded-md border p-2" onSubmit={guardar}>
+    <form
+      className="grid gap-2 rounded-md border p-2"
+      onSubmit={(ev) => {
+        ev.preventDefault()
+        enviarIp()
+      }}
+    >
       {campo('ip', 'Dirección IP', '192.168.1.20')}
+      {error.reserva && (
+        <Button size="sm" type="button" variant="outline" disabled={cambiar.isPending} onClick={() => enviarIp(true)}>
+          Es para este equipo: usarla
+        </Button>
+      )}
+      {e.clase !== 'router' && (
+        <IpLibres
+          dispositivoId={dispositivoId}
+          elegida={datos.ip ?? ''}
+          alElegir={(ip, prefijo, puerta_enlace) => {
+            setError({})
+            setDatos((d) => ({ ...d, ip, prefijo, puerta_enlace }))
+          }}
+        />
+      )}
       <CampoSeleccion
         id={`ip-mascara-${dispositivoId}`}
         etiqueta="Máscara"
@@ -402,6 +430,11 @@ function FormularioRouter({ dispositivoId, router: r, alTerminar }: { dispositiv
 
   return (
     <form className="grid gap-2 rounded-md border p-2" onSubmit={guardar}>
+      <ElegirRed
+        id={`router-red-${dispositivoId}`}
+        ipLan={datos.ip_lan}
+        alElegir={({ ip_lan, prefijo_lan, dhcp_inicio, dhcp_fin }) => setDatos((d) => ({ ...d, ip_lan, prefijo_lan, dhcp_inicio, dhcp_fin }))}
+      />
       {campoIp('ip_lan', 'IP del router (puerta de enlace)', cambiarLan)}
       <CampoSeleccion
         id={`router-mascara-${dispositivoId}`}

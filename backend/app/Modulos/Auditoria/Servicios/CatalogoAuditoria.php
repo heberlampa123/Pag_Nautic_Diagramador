@@ -124,6 +124,7 @@ final class CatalogoAuditoria
     public const VALORES = [
         'estado' => ['en_almacen' => 'En almacén', 'en_uso' => 'En uso', 'en_mantenimiento' => 'En mantenimiento', 'averiado' => 'Averiado', 'dado_de_baja' => 'Dado de baja'],
         'modo_ip' => ['dhcp' => 'Automática (DHCP)', 'estatica' => 'Manual'],
+        'modo' => ['estatica' => 'Estática', 'reservada' => 'Reservada', 'dinamica' => 'Dinámica'],
         'modo_ipv6' => ['ninguna' => 'Sin IPv6', 'auto' => 'Automática', 'manual' => 'Manual'],
         'modo_puerto' => ['acceso' => 'Acceso', 'troncal' => 'Troncal'],
         'seguridad' => ['abierta' => 'Abierta', 'wpa2' => 'WPA2', 'wpa3' => 'WPA3'],

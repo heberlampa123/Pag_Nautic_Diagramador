@@ -9,6 +9,7 @@ import {
   Library,
   Network,
   Router,
+  Waypoints,
   ShieldCheck,
   UsersRound,
 } from 'lucide-react'
@@ -50,6 +51,7 @@ export const MENU: GrupoMenu[] = [
         icono: Network,
         permiso: ['consultas.ver', 'consultas.institucion'],
       },
+      { titulo: 'Redes IP', ruta: '/redes-ip', icono: Waypoints, permiso: ['consultas.ver', 'consultas.institucion'] },
     ],
   },
   {

@@ -18,6 +18,7 @@ export interface NodoTopologia {
   nombre: string
   codigo_interno: string | null
   ip?: string | null
+  ip_origen?: OrigenIp | null
   /** VLAN en la que está: la del puerto del switch o la de su Wi-Fi. */
   vlan?: Vlan | null
   estado: EstadoDispositivo
@@ -122,6 +123,7 @@ export interface NodoLogico {
   visible: boolean
   ubicacion: string | null
   ip: string | null
+  ip_origen: OrigenIp | null
   x: number | null
   y: number | null
   /** Traído de otro ambiente o piso desde la barra. */
@@ -312,6 +314,8 @@ export interface DatosIp {
   puerta_enlace: string | null
   dns: string | null
   ip_fabrica: string | null
+  /** La IP estaba reservada para este equipo: la reserva termina al anotarla. */
+  usar_reserva?: boolean
 }
 
 export interface DatosRouter {

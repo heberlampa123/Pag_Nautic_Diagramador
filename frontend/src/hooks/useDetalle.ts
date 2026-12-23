@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 const PARAMETRO = 'detalle'
 
 /** Todo lo que tiene ventana de detalles, además de los equipos (`useFicha`). */
-const CLASES = ['unidad', 'custodio', 'usuario', 'rol', 'permiso', 'tipo', 'modelo', 'marca', 'categoria', 'cable'] as const
+const CLASES = ['unidad', 'custodio', 'usuario', 'rol', 'permiso', 'tipo', 'modelo', 'marca', 'categoria', 'cable', 'red'] as const
 export type Clase = (typeof CLASES)[number]
 
 /** La dirección actual con (o sin) unos detalles abiertos: «?detalle=unidad-3». */

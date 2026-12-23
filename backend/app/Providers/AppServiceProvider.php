@@ -129,6 +129,7 @@ class AppServiceProvider extends ServiceProvider
             'conexion' => Conexion::class,
             'dominio' => DominioDireccionamiento::class,
             'subred' => Subred::class,
+            'reserva' => AsignacionIp::class,
             'enlace' => EnlaceLogico::class,
             'red' => RedInalambrica::class,
         ] as $parametro => $modelo) {

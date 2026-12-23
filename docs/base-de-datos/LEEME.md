@@ -19,6 +19,7 @@ La base se crea con las migraciones de `backend/database/migrations/` (`php arti
 | RN-22 / RN-40 nombres de ambiente y un área común por piso | Únicos en `ambientes` |
 | RN-29 VLAN obligatoria según el modo del puerto | CHECK en `interfaces` |
 | RN-30 IP dinámica sin dirección | CHECK en `asignaciones_ip` |
+| Reserva de IP: sin puerto y con su motivo | CHECK `asignaciones_ip_reserva_con_motivo` e índice único de reservas |
 | RN-35 subredes sin superposición por dominio | EXCLUDE `subredes_sin_superposicion` |
 | RN-41 / RN-42 serie por marca, MAC y nombre únicos | Índices únicos en `dispositivos` |
 | RN-48 VLAN única por dominio y entre 1 y 4094 | Único + CHECK en `vlans` |

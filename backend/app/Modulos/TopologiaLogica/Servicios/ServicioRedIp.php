@@ -4,6 +4,7 @@ namespace App\Modulos\TopologiaLogica\Servicios;
 
 use App\Modulos\Dispositivos\Modelos\Dispositivo;
 use App\Modulos\TopologiaFisica\Modelos\Interfaz;
+use App\Modulos\TopologiaLogica\Modelos\AsignacionIp;
 use App\Modulos\TopologiaLogica\Modelos\ConcesionDhcp;
 use App\Modulos\TopologiaLogica\Modelos\ConfiguracionRouter;
 use App\Modulos\TopologiaLogica\Modelos\RedVlan;
@@ -114,14 +115,21 @@ class ServicioRedIp
         $estado = $this->calcular();
         $nombres = Dispositivo::whereKey(array_keys($estado))->pluck('nombre', 'id');
         $equipo = fn (int $id) => ['id' => $id, 'nombre' => $nombres[$id]];
+        $reservas = AsignacionIp::reservas()->get();
 
         return $this->locales()->filter(fn (ConfiguracionRouter|RedVlan $c) => isset($estado[$c->dispositivo_id]))
-            ->map(function (ConfiguracionRouter|RedVlan $c, int|string $k) use ($estado, $equipo) {
+            ->map(function (ConfiguracionRouter|RedVlan $c, int|string $k) use ($estado, $equipo, $reservas) {
                 $direcciones = [Ipv4::aEntero($c->ip_lan) => ['ip' => $c->ip_lan, 'origen' => 'router', 'dispositivo' => $equipo($c->dispositivo_id)]];
                 foreach ($estado as $id => $e) {
                     $ip = Ipv4::aEntero($e['ip']);
                     if ($e['red'] === $this->red["l{$k}"] && $this->enRed($ip, $c)) {
                         $direcciones[$ip] ??= ['ip' => $e['ip'], 'origen' => $e['origen'], 'dispositivo' => $equipo($id)];
+                    }
+                }
+                foreach ($reservas as $r) {
+                    $ip = Ipv4::aEntero($r->direccion);
+                    if ($this->enRed($ip, $c)) {
+                        $direcciones[$ip] ??= ['ip' => $r->direccion, 'origen' => 'reservada', 'dispositivo' => null, 'motivo' => $r->motivo];
                     }
                 }
                 ksort($direcciones);
@@ -151,15 +159,16 @@ class ServicioRedIp
     /**
      * Camino más corto entre dos nodos de una misma red del último cálculo.
      *
+     * @param  list<int>  $evitar  equipos por los que no se puede pasar
      * @return list<string> vacío si no están unidos
      */
-    public function camino(string $desde, string $hasta): array
+    public function camino(string $desde, string $hasta, array $evitar = []): array
     {
         $previo = [$desde => null];
         $cola = [$desde];
         for ($k = 0; $k < count($cola) && ! array_key_exists($hasta, $previo); $k++) {
             foreach ($this->adyacencia[$cola[$k]] ?? [] as $vecino) {
-                if (! array_key_exists($vecino, $previo)) {
+                if (! array_key_exists($vecino, $previo) && ($evitar === [] || ! in_array($this->equipoDe($vecino), $evitar, true))) {
                     $previo[$vecino] = $cola[$k];
                     $cola[] = $vecino;
                 }
@@ -171,6 +180,14 @@ class ServicioRedIp
         }
 
         return $camino;
+    }
+
+    /** Equipo al que pertenece un nodo: «i» es un puerto; las demás letras llevan el id del equipo. */
+    public function equipoDe(string $nodo): ?int
+    {
+        $numero = (int) substr($nodo, 1);
+
+        return $nodo[0] === 'i' ? ($this->capa->datos($numero)['dispositivo'] ?? null) : $numero;
     }
 
     /**
@@ -399,9 +416,16 @@ class ServicioRedIp
             }
         }
         unset($e);
+        // Las reservadas tampoco las entrega el DHCP.
+        $reservadas = AsignacionIp::reservas()->pluck('direccion')->map(Ipv4::aEntero(...))->all();
         foreach ($lanes as $n => $routers) {
             foreach ($routers as $r) {
                 $ocupadas[$n][Ipv4::aEntero($configs[$r]->ip_lan)] = true;
+                foreach ($reservadas as $ip) {
+                    if ($this->enRed($ip, $configs[$r])) {
+                        $ocupadas[$n][$ip] = true;
+                    }
+                }
             }
         }
 
@@ -686,7 +710,7 @@ class ServicioRedIp
     }
 
     /** Rango que entrega el router, sin su propia IP LAN; null si está mal formado. @return array{0: int, 1: int}|null */
-    private function rango(ConfiguracionRouter|RedVlan $c): ?array
+    public function rango(ConfiguracionRouter|RedVlan $c): ?array
     {
         $desde = Ipv4::aEntero($c->dhcp_inicio);
         $hasta = Ipv4::aEntero($c->dhcp_fin);
@@ -861,7 +885,7 @@ class ServicioRedIp
         return $ip !== null && $red !== null && $ip >= $red['red'] && $ip <= $red['difusion'];
     }
 
-    private function textoRed(ConfiguracionRouter|RedVlan $c): string
+    public function textoRed(ConfiguracionRouter|RedVlan $c): string
     {
         $red = Ipv4::cidr("{$c->ip_lan}/{$c->prefijo_lan}");
 

@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 /** Direcciones usadas y libres de cada red: la local de cada router y la de sus VLAN (RF-29). */
 class ReporteRedes implements Reporte
 {
-    private const ORIGENES = ['router' => 'Puerta de enlace', 'dhcp' => 'DHCP', 'estatica' => 'Manual', 'fabrica' => 'De fábrica'];
+    private const ORIGENES = ['router' => 'Puerta de enlace', 'dhcp' => 'Simulada (DHCP)', 'estatica' => 'Anotada', 'fabrica' => 'De fábrica', 'reservada' => 'Reservada'];
 
     public function __construct(private ConsultaInventario $inventario, private ServicioRedIp $red) {}
 
@@ -49,7 +49,7 @@ class ReporteRedes implements Reporte
             new Hoja('Direcciones usadas', ['Red', 'Dirección', 'Equipo', 'Asignación'], array_sum(array_column($redes, 'usadas')), function () use ($redes) {
                 foreach ($redes as $r) {
                     foreach ($r['direcciones'] as $d) {
-                        yield [$r['red'], $d['ip'], $d['dispositivo']['nombre'], self::ORIGENES[$d['origen']] ?? $d['origen']];
+                        yield [$r['red'], $d['ip'], $d['dispositivo']['nombre'] ?? $d['motivo'], self::ORIGENES[$d['origen']] ?? $d['origen']];
                     }
                 }
             }, ancha: ['Equipo']),

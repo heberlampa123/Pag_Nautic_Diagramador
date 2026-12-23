@@ -6,6 +6,7 @@ use App\Modulos\TopologiaLogica\Controladores\DominioControlador;
 use App\Modulos\TopologiaLogica\Controladores\EnlaceLogicoControlador;
 use App\Modulos\TopologiaLogica\Controladores\IpControlador;
 use App\Modulos\TopologiaLogica\Controladores\PingControlador;
+use App\Modulos\TopologiaLogica\Controladores\PlanRedesControlador;
 use App\Modulos\TopologiaLogica\Controladores\RedDispositivoControlador;
 use App\Modulos\TopologiaLogica\Controladores\SubredControlador;
 use App\Modulos\TopologiaLogica\Controladores\VlanControlador;
@@ -30,6 +31,12 @@ Route::prefix('direccionamiento')->name('direccionamiento.')->group(function () 
     // Subredes y rangos DHCP (RF-22, RF-52).
     Route::get('/subredes', [SubredControlador::class, 'index'])->name('subredes.index');
     Route::get('/tabla', [SubredControlador::class, 'tabla'])->name('tabla');
+    Route::get('/plan', [PlanRedesControlador::class, 'index'])->name('plan.index');
+    Route::get('/plan/{subred}', [PlanRedesControlador::class, 'show'])->name('plan.show');
+    Route::get('/plan/{subred}/routers', [PlanRedesControlador::class, 'routers'])->name('plan.routers');
+    Route::put('/plan/{subred}/router', [PlanRedesControlador::class, 'usarEnRouter'])->name('plan.router');
+    Route::post('/subredes/{subred}/reservas', [PlanRedesControlador::class, 'reservar'])->name('reservas.store');
+    Route::delete('/reservas/{reserva}', [PlanRedesControlador::class, 'quitarReserva'])->name('reservas.destroy');
     Route::post('/subredes', [SubredControlador::class, 'store'])->name('subredes.store');
     Route::put('/subredes/{subred}', [SubredControlador::class, 'update'])->name('subredes.update');
     Route::delete('/subredes/{subred}', [SubredControlador::class, 'destroy'])->name('subredes.destroy');
@@ -74,6 +81,7 @@ Route::get('/topologia/redes-inalambricas/{red}/clave', [WifiControlador::class,
 
 // IP como en una red real: DHCP o estática por equipo; red LAN, DHCP y WAN del router.
 Route::get('/topologia/dispositivos/{dispositivo}/ip', [IpControlador::class, 'show'])->name('topologia.ip');
+Route::get('/topologia/dispositivos/{dispositivo}/ip/libres', [PlanRedesControlador::class, 'libres'])->name('topologia.ip.libres');
 Route::put('/topologia/dispositivos/{dispositivo}/ip', [IpControlador::class, 'update'])->name('topologia.ip.update');
 Route::put('/topologia/dispositivos/{dispositivo}/router', [IpControlador::class, 'guardarRouter'])->name('topologia.router.update');
 Route::put('/topologia/dispositivos/{dispositivo}/ipv6', [IpControlador::class, 'updateIpv6'])->name('topologia.ipv6.update');

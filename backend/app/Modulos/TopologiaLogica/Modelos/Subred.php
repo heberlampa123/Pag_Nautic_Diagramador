@@ -35,4 +35,10 @@ class Subred extends Model
     {
         return $this->hasMany(AsignacionIp::class);
     }
+
+    /** IP apartadas para equipos que todavía no están. */
+    public function reservas(): HasMany
+    {
+        return $this->asignaciones()->reservas()->orderBy('direccion');
+    }
 }

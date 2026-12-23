@@ -1,3 +1,4 @@
+import type { OrigenDireccion } from '@/funcionalidades/redes/tipos'
 import type { Lugar } from '@/funcionalidades/infraestructura/componentes/FiltrosLugar'
 import type { Paginado } from '@/funcionalidades/seguridad/administracion/tipos'
 import type { EstadoDispositivo, TipoEvento } from '@/funcionalidades/dispositivos/tipos'
@@ -58,7 +59,8 @@ export interface RedUsada {
   dhcp: { inicio: string; fin: string } | null
   capacidad: number
   usadas: number
-  direcciones: { ip: string; origen: 'router' | 'dhcp' | 'estatica' | 'fabrica'; dispositivo: { id: number; nombre: string } }[]
+  /** Las reservadas no tienen equipo, sino motivo. */
+  direcciones: { ip: string; origen: OrigenDireccion; dispositivo: { id: number; nombre: string } | null; motivo?: string }[]
 }
 
 export interface ReporteRedes {

@@ -174,6 +174,50 @@ class PingTest extends TestCase
         $this->assertNoLlega('No hay cables que unan a PC-A con PC-X', $this->ping($a, $x), $a);
     }
 
+    public function test_un_equipo_averiado_o_en_mantenimiento_no_responde_ni_deja_pasar(): void
+    {
+        $a = $this->pcEn('PC-A', $this->sw1, 'P3');
+        $b = $this->pcEn('PC-B', $this->sw2, 'P2');
+
+        $b->forceFill(['estado' => 'averiado'])->save();
+        $this->assertNoLlega('PC-B está averiado: no responde.', $this->ping($a, $b), $b);
+        $this->assertNoLlega('PC-B está averiado: no responde.', $this->ping($b, $a), $b);
+        $this->assertTrue($this->ping($a, null)['llega']);
+        $b->forceFill(['estado' => 'en_uso'])->save();
+
+        // En medio: se corta justo antes de él.
+        $this->sw2->forceFill(['estado' => 'en_mantenimiento'])->save();
+        $r = $this->ping($a, $b);
+        $this->assertNoLlega('SW2 está en mantenimiento y el mensaje tiene que pasar por ese equipo.', $r, $this->sw2);
+        $this->assertSame(['en' => $this->sw1->id, 'hacia' => $this->sw2->id], $r['corte']);
+        $this->assertSame(['PC-A', 'SW1'], array_column($r['camino'], 'nombre'));
+
+        // Con otro camino, el mensaje lo rodea.
+        $sw3 = $this->registrarEn($this->sala, $this->switch, ['nombre' => 'SW3']);
+        $sw4 = $this->registrarEn($this->sala, $this->switch, ['nombre' => 'SW4']);
+        $this->sw2->forceFill(['estado' => 'en_uso'])->save();
+        $this->cablear($this->sw1, 'P4', $sw3, 'P1');
+        $this->cablear($sw3, 'P2', $sw4, 'P1');
+        $this->cablear($sw4, 'P2', $this->sw2, 'P3');
+        $this->assertSame(['PC-A', 'SW1', 'SW2', 'PC-B'], array_column($this->ping($a, $b)['camino'], 'nombre'));
+        $c = $this->pcEn('PC-C', $sw4, 'P3');
+        $sw3->forceFill(['estado' => 'averiado'])->save();
+        $this->assertSame(['PC-A', 'SW1', 'SW2', 'SW4', 'PC-C'], array_column($this->ping($a, $c)['camino'], 'nombre'));
+    }
+
+    public function test_un_router_averiado_corta_la_salida_a_internet(): void
+    {
+        $a = $this->pcEn('PC-A', $this->sw1, 'P3');
+        $b = $this->pcEn('PC-B', $this->sw2, 'P2');
+        $this->r1->forceFill(['estado' => 'averiado'])->save();
+
+        $r = $this->ping($a, null);
+        $this->assertNoLlega('R1 está averiado y el mensaje tiene que pasar por ese equipo.', $r, $this->r1);
+        $this->assertSame(['en' => $this->sw1->id, 'hacia' => $this->r1->id], $r['corte']);
+        // En su misma red no lo necesitan.
+        $this->assertTrue($this->ping($a, $b)['llega']);
+    }
+
     public function test_una_puerta_de_enlace_mal_puesta_se_explica(): void
     {
         $a = $this->pcEn('PC-A', $this->sw1, 'P3');

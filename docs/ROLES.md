@@ -9,6 +9,7 @@ Cada rol se asigna con un ámbito: toda la institución, una sede, un edificio, 
 | Ubicar y mover equipos; cambiar estado y custodio; mantenimientos | Sí | Su ámbito | — | — |
 | Conectar y desconectar cables | Sí | Su ámbito | — | — |
 | Configurar IP, DHCP, Wi-Fi y VLAN; anotar la MAC de los puertos | Sí | Su ámbito | — | — |
+| Registrar redes y reservar IP en «Redes IP» (los demás solo las ven) | Sí | Sí | — | — |
 | Sedes, edificios, pisos, ambientes, racks y planos | Sí | Su ámbito | — | — |
 | Registrar, editar, importar y reemplazar equipos | Sí | — | — | — |
 | Catálogos, unidades y custodios | Sí | — | — | — |

@@ -3,6 +3,7 @@
 namespace App\Modulos\TopologiaLogica\Servicios;
 
 use App\Modulos\Dispositivos\Modelos\Dispositivo;
+use App\Modulos\TopologiaLogica\Modelos\AsignacionIp;
 use App\Modulos\TopologiaLogica\Modelos\ConfiguracionRouter;
 use App\Modulos\TopologiaLogica\Modelos\RedVlan;
 use App\Modulos\TopologiaLogica\Modelos\Vlan;
@@ -30,14 +31,33 @@ class ServicioRedesVlan
         $this->sinSuperponer($router, $datos, $vlan->id);
 
         return DB::transaction(function () use ($router, $vlan, $datos) {
-            if ($nombre = $this->red->quienUsa($router, $datos['ip_lan'], lan: true, vlan: $vlan->numero)) {
-                throw ValidationException::withMessages(['ip_lan' => "La IP {$datos['ip_lan']} ya la usa {$nombre} en esta red. Escriba otra."]);
-            }
+            $this->exigirLibre($router, $datos['ip_lan'], $vlan->numero);
             $red = RedVlan::firstOrNew(['dispositivo_id' => $router->id, 'vlan_id' => $vlan->id]);
             $red->fill($datos)->save();
 
             return $red;
         });
+    }
+
+    /** Red local del router: la de los equipos sin VLAN. */
+    public function guardarLocal(Dispositivo $router, array $datos): void
+    {
+        self::validarRed($datos);
+        $this->sinSuperponer($router, $datos, null);
+        DB::transaction(function () use ($router, $datos) {
+            $this->exigirLibre($router, $datos['ip_lan']);
+            ConfiguracionRouter::firstOrNew(['dispositivo_id' => $router->id])->forceFill(['dispositivo_id' => $router->id])->fill($datos)->save();
+        });
+    }
+
+    private function exigirLibre(Dispositivo $router, string $ip, ?int $vlan = null): void
+    {
+        if ($nombre = $this->red->quienUsa($router, $ip, lan: true, vlan: $vlan)) {
+            throw ValidationException::withMessages(['ip_lan' => "La IP {$ip} ya la usa {$nombre} en esta red. Escriba otra."]);
+        }
+        if ($reserva = AsignacionIp::reservaDe($ip)) {
+            throw ValidationException::withMessages(['ip_lan' => "La IP {$ip} está reservada: {$reserva->motivo}. Escriba otra o quite la reserva en Redes IP."]);
+        }
     }
 
     /** La red no se superpone con otra del mismo router. $vlan: la que se edita; null, la red local. */
@@ -99,7 +119,7 @@ class ServicioRedesVlan
             if ($cidr && $cidr['prefijo'] >= 8 && $cidr['prefijo'] <= 30 && $libre($cidr)) {
                 $rango = $s->rangos->first();
 
-                return self::red($cidr, Ipv4::aEntero($s->puerta_enlace) ?? $cidr['red'] + 1, $rango?->ip_inicio, $rango?->ip_fin, $config->dns);
+                return self::propuesta($cidr, Ipv4::aEntero($s->puerta_enlace) ?? $cidr['red'] + 1, $rango?->ip_inicio, $rango?->ip_fin, $config->dns);
             }
         }
         [$a, $b] = explode('.', $config->ip_lan);
@@ -113,11 +133,11 @@ class ServicioRedesVlan
         $cidr = collect($candidatas)->map(fn (string $c) => Ipv4::cidr($c))->first($libre)
             ?? throw ValidationException::withMessages(['vlan' => 'No queda una red libre para sugerir: escríbala en el router.']);
 
-        return self::red($cidr, $cidr['red'] + 1, null, null, $config->dns);
+        return self::propuesta($cidr, $cidr['red'] + 1, dns: $config->dns);
     }
 
-    /** @return array<string, mixed> */
-    private static function red(array $cidr, int $puerta, ?string $inicio, ?string $fin, ?string $dns): array
+    /** Valores para configurar una red en un router. @return array<string, mixed> */
+    public static function propuesta(array $cidr, int $puerta, ?string $inicio = null, ?string $fin = null, ?string $dns = null): array
     {
         if ($inicio === null) {
             [$desde, $hasta] = Ipv4::asignables($cidr);

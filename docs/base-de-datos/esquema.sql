@@ -77,15 +77,17 @@ ALTER SEQUENCE public.ambientes_id_seq OWNED BY public.ambientes.id;
 
 CREATE TABLE public.asignaciones_ip (
     id bigint NOT NULL,
-    interfaz_id bigint NOT NULL,
+    interfaz_id bigint,
     subred_id bigint NOT NULL,
     dominio_direccionamiento_id bigint NOT NULL,
     direccion inet,
     modo character varying(255) NOT NULL,
     created_at timestamp(0) without time zone,
     updated_at timestamp(0) without time zone,
+    motivo character varying(150),
     CONSTRAINT asignaciones_ip_direccion_segun_modo CHECK (((((modo)::text = 'dinamica'::text) AND (direccion IS NULL)) OR (((modo)::text <> 'dinamica'::text) AND (direccion IS NOT NULL)))),
-    CONSTRAINT asignaciones_ip_modo_check CHECK (((modo)::text = ANY ((ARRAY['estatica'::character varying, 'reservada'::character varying, 'dinamica'::character varying])::text[])))
+    CONSTRAINT asignaciones_ip_modo_check CHECK (((modo)::text = ANY ((ARRAY['estatica'::character varying, 'reservada'::character varying, 'dinamica'::character varying])::text[]))),
+    CONSTRAINT asignaciones_ip_reserva_con_motivo CHECK ((((interfaz_id IS NULL) = (motivo IS NOT NULL)) AND ((interfaz_id IS NOT NULL) OR ((modo)::text = 'reservada'::text))))
 );
 
 CREATE SEQUENCE public.asignaciones_ip_id_seq
@@ -1494,7 +1496,9 @@ CREATE INDEX adjuntos_dueno ON public.adjuntos USING btree (adjuntable_tipo, adj
 
 CREATE UNIQUE INDEX ambientes_un_area_comun_por_piso ON public.ambientes USING btree (piso_id) WHERE es_area_comun;
 
-CREATE UNIQUE INDEX asignaciones_ip_sin_duplicados ON public.asignaciones_ip USING btree (dominio_direccionamiento_id, direccion) WHERE (direccion IS NOT NULL);
+CREATE UNIQUE INDEX asignaciones_ip_reservas_sin_duplicados ON public.asignaciones_ip USING btree (dominio_direccionamiento_id, direccion) WHERE (interfaz_id IS NULL);
+
+CREATE UNIQUE INDEX asignaciones_ip_sin_duplicados ON public.asignaciones_ip USING btree (dominio_direccionamiento_id, direccion) WHERE ((direccion IS NOT NULL) AND (interfaz_id IS NOT NULL));
 
 CREATE UNIQUE INDEX asignaciones_rol_institucion_unica ON public.asignaciones_rol USING btree (usuario_id, rol_id) WHERE ((ambito_tipo)::text = 'institucion'::text);
 

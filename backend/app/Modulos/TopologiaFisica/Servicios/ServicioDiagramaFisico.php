@@ -118,6 +118,7 @@ class ServicioDiagramaFisico
             'nombre' => $visible ? $d->nombre : 'Equipo de otro ámbito',
             'codigo_interno' => $visible ? $d->codigo_interno : null,
             'ip' => $visible ? ($this->ips[$d->id]['ip'] ?? null) : null,
+            'ip_origen' => $visible ? ($this->ips[$d->id]['origen'] ?? null) : null,
             'vlan' => $visible ? ($this->ips[$d->id]['vlan'] ?? null) : null,
             'estado' => $d->estado,
             'tipo' => ['nombre' => $tipo->nombre, 'icono' => $tipo->icono, 'es_pasivo' => $tipo->es_pasivo],

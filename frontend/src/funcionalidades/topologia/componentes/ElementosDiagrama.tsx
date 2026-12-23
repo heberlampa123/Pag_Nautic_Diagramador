@@ -16,7 +16,8 @@ import {
 import { MenuContextual, OpcionMenu } from '@/componentes/comunes/MenuContextual'
 import { iconoDeTipo, tonoDeTipo } from '@/funcionalidades/catalogo/iconos'
 import type { EstadoDispositivo } from '@/funcionalidades/dispositivos/tipos'
-import type { EnlaceInalambrico } from '../tipos'
+import type { EnlaceInalambrico, OrigenIp } from '../tipos'
+import { IpNodo } from './IpNodo'
 
 export type NodoEquipo = Node<
   {
@@ -29,6 +30,7 @@ export type NodoEquipo = Node<
     /** Hay un cable elegido: clic en el equipo abre sus puertos. */
     cableando?: boolean
     ip?: string | null
+    ipOrigen?: OrigenIp | null
   },
   'equipo'
 >
@@ -115,7 +117,7 @@ export const Equipo = memo(function Equipo({ data, selected }: NodeProps<NodoEqu
         <Handle type="source" position={Position.Top} className={MANIJA} isConnectable={false} />
       </span>
       <span className={`max-w-16 truncate rounded bg-canvas/80 px-0.5 text-[10px] leading-tight font-medium ${data.visible ? '' : 'italic'}`}>{data.nombre}</span>
-      {data.ip && <span className="-mt-0.5 rounded bg-canvas/80 px-0.5 font-mono text-[9px] leading-none text-muted-foreground">{data.ip}</span>}
+      <IpNodo ip={data.ip} origen={data.ipOrigen} className="-mt-0.5 text-[9px]" />
     </div>
   )
 })

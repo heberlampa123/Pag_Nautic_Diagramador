@@ -55,7 +55,10 @@ class ServicioSubredes
                 'puerta_enlace' => $puerta,
                 'descripcion' => $datos['descripcion'] ?? null,
             ])->save();
-            $subred->rangos()->delete();
+            // Sin rangos en los datos se conservan los que tenía, si la red sigue siendo la misma.
+            if (isset($datos['rangos']) || $subred->wasChanged('red')) {
+                $subred->rangos()->delete();
+            }
             foreach ($rangos as $rango) {
                 $subred->rangos()->create($rango);
             }
@@ -66,6 +69,9 @@ class ServicioSubredes
 
     public function eliminar(Subred $subred): void
     {
+        if ($n = $subred->reservas()->count()) {
+            $this->rechazar('subred', "La red {$subred->red} tiene ".($n === 1 ? '1 IP reservada: quítela' : "{$n} IP reservadas: quítelas").' primero.');
+        }
         if ($subred->asignaciones()->exists()) {
             $this->rechazar('subred', "La subred {$subred->red} tiene direcciones asignadas y no puede eliminarse.");
         }

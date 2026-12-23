@@ -5,9 +5,8 @@ import { VentanaFicha } from '@/componentes/comunes/VentanaFicha'
 import { tonoDeTipo } from '@/funcionalidades/catalogo/iconos'
 import { EnlaceFicha } from '@/funcionalidades/dispositivos/componentes/EnlaceFicha'
 import { useFicha } from '@/funcionalidades/dispositivos/ficha'
+import { EtiquetaOrigen } from '@/funcionalidades/redes/componentes/EtiquetaOrigen'
 import type { RedUsada } from '../tipos'
-
-const ORIGENES = { router: 'Puerta de enlace', dhcp: 'DHCP', estatica: 'Manual', fabrica: 'De fábrica' }
 
 /** Una red y quién usa cada dirección. */
 export function VentanaRed({ red, alCerrar }: { red: RedUsada; alCerrar: () => void }) {
@@ -44,19 +43,23 @@ export function VentanaRed({ red, alCerrar }: { red: RedUsada; alCerrar: () => v
         />
         <div>
           <ListaFicha vacio="Sin direcciones usadas." mostrados={red.direcciones.length}>
-            {red.direcciones.map((d) => (
+            {red.direcciones.map(({ dispositivo, ...d }) => (
               <FilaFicha
                 key={d.ip}
                 icono={Network}
                 tono={tonoDeTipo(d.origen === 'router' ? 'router' : 'generico')}
                 nombre={d.ip}
-                detalle={d.dispositivo.nombre}
-                estado={<span className="text-xs text-muted-foreground">{ORIGENES[d.origen]}</span>}
-                enlace={(className, contenido) => (
-                  <EnlaceFicha id={d.dispositivo.id} className={className}>
-                    {contenido}
-                  </EnlaceFicha>
-                )}
+                detalle={dispositivo?.nombre ?? d.motivo}
+                estado={<EtiquetaOrigen origen={d.origen} />}
+                enlace={
+                  dispositivo
+                    ? (className, contenido) => (
+                        <EnlaceFicha id={dispositivo.id} className={className}>
+                          {contenido}
+                        </EnlaceFicha>
+                      )
+                    : undefined
+                }
               />
             ))}
           </ListaFicha>

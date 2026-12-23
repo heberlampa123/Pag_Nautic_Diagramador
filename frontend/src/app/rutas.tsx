@@ -29,6 +29,7 @@ const PaginaReporteGarantias = lazy(() => import('@/funcionalidades/reportes/pag
 const PaginaCustodios = lazy(() => import('@/funcionalidades/organizacion/paginas/PaginaCustodios'))
 const PaginaUnidades = lazy(() => import('@/funcionalidades/organizacion/paginas/PaginaUnidades'))
 const PaginaLugares = lazy(() => import('@/funcionalidades/infraestructura/paginas/PaginaLugares'))
+const PaginaRedesIp = lazy(() => import('@/funcionalidades/redes/paginas/PaginaRedesIp'))
 const PaginaPlano = lazy(() => import('@/funcionalidades/planos/paginas/PaginaPlano'))
 const PaginaMapaEdificio = lazy(() => import('@/funcionalidades/mapa/paginas/PaginaMapaEdificio'))
 const PaginaPermisosExcepcionales = lazy(() => import('@/funcionalidades/seguridad/administracion/paginas/PaginaPermisosExcepcionales'))
@@ -94,6 +95,14 @@ export const rutas = createBrowserRouter([
               </RutaConPermiso>
             ),
           })),
+          {
+            path: '/redes-ip',
+            element: (
+              <RutaConPermiso permiso={['consultas.ver', 'consultas.institucion']}>
+                <PaginaRedesIp />
+              </RutaConPermiso>
+            ),
+          },
           // Páginas antiguas del diagrama de un ambiente: por si quedó algún enlace guardado.
           { path: '/topologia/ambientes/:id/logico', element: <Navigate to="/topologia-logica" replace /> },
           { path: '/topologia/ambientes/:id', element: <Navigate to="/topologia-fisica" replace /> },

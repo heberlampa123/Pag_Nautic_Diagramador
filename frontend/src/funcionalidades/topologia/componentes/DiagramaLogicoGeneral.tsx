@@ -216,6 +216,7 @@ export function DiagramaLogicoGeneral({
           externo: n.externo,
           visible: n.visible,
           ip: n.ip,
+          ipOrigen: n.ip_origen,
         },
       })),
     )

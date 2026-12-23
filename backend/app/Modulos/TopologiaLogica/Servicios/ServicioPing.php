@@ -20,6 +20,7 @@ use Illuminate\Support\Str;
  * Sigue el mensaje como lo haría cada equipo con su IP, su máscara y su puerta de enlace: si el destino es de su red lo
  * entrega directo y, si no, lo pasa a su router. Luego sigue la respuesta, que puede fallar aunque la ida funcione. Un
  * router que saca el mensaje por su puerto WAN pone su propia IP (NAT): la respuesta vuelve a él y él la entrega.
+ * Un equipo averiado o en mantenimiento no responde ni deja pasar; si hay otro camino, el mensaje va por ese.
  * Explica el resultado en palabras simples, con el lugar donde se corta y cómo arreglarlo.
  *
  * @phpstan-type Puerta array{nodo: string, ip: int, prefijo: int, puerta_enlace: ?int, vlan: ?array<string, mixed>}
@@ -28,6 +29,8 @@ use Illuminate\Support\Str;
 class ServicioPing
 {
     private const MAX_SALTOS = 16;
+
+    private const DETENIDOS = ['averiado', 'en_mantenimiento'];
 
     /** @var array<int, array<string, mixed>> */
     private array $estado = [];
@@ -40,6 +43,9 @@ class ServicioPing
 
     /** @var array<int, list<Puerta>> */
     private array $puertas = [];
+
+    /** @var list<int> equipos averiados o en mantenimiento */
+    private array $detenidos = [];
 
     private Usuario $usuario;
 
@@ -105,6 +111,7 @@ class ServicioPing
         $this->estado = $this->red->calcular();
         $this->redes = $this->red->locales()->filter(fn (ConfiguracionRouter|RedVlan $c) => isset($this->estado[$c->dispositivo_id]));
         $this->equipos = Dispositivo::whereKey(array_keys($this->estado))->with('modelo.tipo')->get()->keyBy('id');
+        $this->detenidos = $this->equipos->whereIn('estado', self::DETENIDOS)->keys()->all();
     }
 
     /**
@@ -162,6 +169,9 @@ class ServicioPing
         }
         if ($e === null) {
             return $this->falla($d->id, "{$n} todavía no está ubicado en un ambiente.", 'Ubíquelo en el plano y conéctelo.');
+        }
+        if (in_array($d->id, $this->detenidos, true)) {
+            return $this->detenido($d->id, "{$n} está {$this->situacion($d->id)}: no responde.");
         }
         if ($this->puertas($d->id) === []) {
             return match (true) {
@@ -324,9 +334,57 @@ class ServicioPing
                 return $fin($this->noAlcanza($x, $sale, $siguiente, $directa ? $destino : null, $directa !== null));
             }
             [$id, $puerta] = $duenio;
-            $tramos[] = ['desde' => $x, 'hasta' => $id, 'nodos' => $this->red->camino($sale['nodo'], $puerta['nodo']), 'vlan' => $sale['vlan'] ?? $puerta['vlan']];
+            $nodos = $this->red->camino($sale['nodo'], $puerta['nodo'], $this->detenidos);
+            if ($nodos === []) {
+                return $fin($this->pasaPorDetenido($x, $this->red->camino($sale['nodo'], $puerta['nodo'])));
+            }
+            $tramos[] = ['desde' => $x, 'hasta' => $id, 'nodos' => $nodos, 'vlan' => $sale['vlan'] ?? $puerta['vlan']];
             $x = $id;
         }
+    }
+
+    /**
+     * No hay camino sin un equipo detenido: se corta en el primero.
+     *
+     * @param  list<string>  $nodos
+     * @return Falla
+     */
+    private function pasaPorDetenido(int $x, array $nodos): array
+    {
+        $antes = $x;
+        foreach ($nodos as $k => $nodo) {
+            $id = $this->red->equipoDe($nodo);
+            if (in_array($id, $this->detenidos, true)) {
+                return $this->detenido($id, "{$this->nombre($id)} está {$this->situacion($id)} y el mensaje tiene que pasar por ese equipo.", [$antes, $id], array_slice($nodos, 0, $k));
+            }
+            $antes = $id ?? $antes;
+        }
+
+        return $this->falla($x, "No hay camino desde {$this->nombre($x)}.", 'Revise los cables en la topología física.');
+    }
+
+    /**
+     * @param  array{0: int, 1: ?int}|null  $corte
+     * @param  list<string>  $nodos
+     * @return Falla
+     */
+    private function detenido(int $id, string $texto, ?array $corte = null, array $nodos = []): array
+    {
+        return $this->falla(
+            $id,
+            $texto,
+            $this->ve($this->equipos[$id])
+                ? "Cuando {$this->nombre($id)} vuelva a funcionar, cambie su estado a «En uso»."
+                : 'Consulte al encargado de esa área cuándo vuelve a funcionar.',
+            $corte,
+            $nodos,
+        );
+    }
+
+    /** «averiado» o «en mantenimiento». */
+    private function situacion(int $id): string
+    {
+        return Str::lower(Dispositivo::ETIQUETAS_ESTADO[$this->equipos[$id]->estado]);
     }
 
     /** @param  Puerta  $puerta */
@@ -596,9 +654,8 @@ class ServicioPing
         $camino = [];
         foreach ($tramos as $t) {
             foreach ($t['nodos'] as $nodo) {
-                $numero = (int) substr($nodo, 1);
-                $puerto = $nodo[0] === 'i' ? $numero : null;
-                $id = $puerto === null ? $numero : ($this->red->capa()->datos($puerto)['dispositivo'] ?? null);
+                $puerto = $nodo[0] === 'i' ? (int) substr($nodo, 1) : null;
+                $id = $this->red->equipoDe($nodo);
                 if ($id === null) {
                     continue;
                 }

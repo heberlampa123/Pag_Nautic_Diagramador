@@ -38,6 +38,7 @@ import { BarraHerramientas, leerEquipoArrastrado, llevaEquipo } from './BarraHer
 import { useMostrarInterfaces } from '../preferencias'
 import { useCableado } from './Cableado'
 import { aristasWifi, Cable, COLOR_MEDIO, type AristaCable } from './ElementosDiagrama'
+import { IpNodo } from './IpNodo'
 import { PanelEnlaceLogico } from './PanelEnlaceLogico'
 import { useAtajos } from '@/hooks/useAtajos'
 import { AtajosVista } from './AtajosVista'
@@ -75,7 +76,7 @@ const Equipo = memo(function Equipo({ data, selected }: NodeProps<NodoEquipo>) {
         <Handle type="source" position={Position.Top} className={MANIJA} isConnectable={false} />
       </span>
       <span className={`max-w-24 truncate rounded bg-canvas/80 px-0.5 text-[11px] leading-tight font-medium ${nodo.visible ? '' : 'italic'}`}>{nodo.nombre}</span>
-      {nodo.ip && <span className="rounded bg-canvas/80 px-0.5 font-mono text-[10px] leading-none text-muted-foreground">{nodo.ip}</span>}
+      <IpNodo ip={nodo.ip} origen={nodo.ip_origen} className="text-[10px]" />
     </div>
   )
 })

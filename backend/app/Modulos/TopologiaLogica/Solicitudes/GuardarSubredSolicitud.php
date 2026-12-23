@@ -26,7 +26,7 @@ class GuardarSubredSolicitud extends FormRequest
             'red' => ['required', 'string', 'max:18'],
             'puerta_enlace' => ['nullable', 'ipv4'],
             'descripcion' => ['nullable', 'string', 'max:255'],
-            'rangos' => ['present', 'array', 'max:10'],
+            'rangos' => ['sometimes', 'array', 'max:10'],
             'rangos.*.ip_inicio' => ['required', 'ipv4'],
             'rangos.*.ip_fin' => ['required', 'ipv4'],
             'rangos.*.servidor_dispositivo_id' => ['nullable', 'integer', 'exists:dispositivos,id'],

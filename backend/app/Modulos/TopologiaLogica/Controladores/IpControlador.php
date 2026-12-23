@@ -7,6 +7,7 @@ use App\Modulos\Dispositivos\Modelos\Dispositivo;
 use App\Modulos\Dispositivos\Servicios\Mac;
 use App\Modulos\Dispositivos\Servicios\ServicioDispositivos;
 use App\Modulos\TopologiaFisica\Modelos\Interfaz;
+use App\Modulos\TopologiaLogica\Modelos\AsignacionIp;
 use App\Modulos\TopologiaLogica\Modelos\ConcesionDhcp;
 use App\Modulos\TopologiaLogica\Modelos\ConfiguracionRouter;
 use App\Modulos\TopologiaLogica\Modelos\RedVlan;
@@ -100,6 +101,8 @@ class IpControlador extends Controller
             'puerta_enlace' => ['nullable', 'ipv4'],
             'dns' => ['nullable', 'ipv4'],
             'ip_fabrica' => ['nullable', 'ipv4'],
+            // La reserva era para este equipo: se ocupa y deja de estar reservada.
+            'usar_reserva' => ['sometimes', 'boolean'],
         ], ['ip.required_if' => 'Con IP estática escriba la IP.', '*.ipv4' => 'Escriba una IP válida (por ejemplo 192.168.1.20).']);
         $estatica = $datos['modo'] === 'estatica';
         if ($estatica) {
@@ -108,6 +111,11 @@ class IpControlador extends Controller
         DB::transaction(function () use ($dispositivo, $datos, $estatica) {
             if ($estatica) {
                 $this->noEstaEnUso('ip', $dispositivo, $datos['ip']);
+                $reserva = AsignacionIp::reservaDe($datos['ip']);
+                if ($reserva && ! ($datos['usar_reserva'] ?? false)) {
+                    throw ValidationException::withMessages(['ip' => "La IP {$datos['ip']} está reservada: {$reserva->motivo}.", 'reserva' => $reserva->motivo]);
+                }
+                $reserva?->delete();
             }
             $dispositivo->forceFill([
                 'modo_ip' => $datos['modo'],
@@ -257,14 +265,7 @@ class IpControlador extends Controller
             'interfaz_wan_id' => ['nullable', 'integer', Rule::exists('interfaces', 'id')->where('dispositivo_id', $dispositivo->id)],
             'salida_internet' => ['required', 'boolean'],
         ], $mensajes + ['interfaz_wan_id.exists' => 'Ese puerto no es de este router.']);
-        ServicioRedesVlan::validarRed($datos);
-        $redes->sinSuperponer($dispositivo, $datos, null);
-        $config = ConfiguracionRouter::firstOrNew(['dispositivo_id' => $dispositivo->id]);
-        $config->dispositivo_id = $dispositivo->id;
-        DB::transaction(function () use ($config, $dispositivo, $datos) {
-            $this->noEstaEnUso('ip_lan', $dispositivo, $datos['ip_lan'], lan: true);
-            $config->fill($datos)->save();
-        });
+        $redes->guardarLocal($dispositivo, $datos);
 
         return $this->show($request, $dispositivo);
     }
@@ -311,9 +312,9 @@ class IpControlador extends Controller
     }
 
     /** En una red no hay dos equipos con la misma IP, sea manual, de DHCP o del router. */
-    private function noEstaEnUso(string $campo, Dispositivo $dispositivo, string $ip, bool $lan = false): void
+    private function noEstaEnUso(string $campo, Dispositivo $dispositivo, string $ip): void
     {
-        if ($nombre = $this->red->quienUsa($dispositivo, $ip, $lan)) {
+        if ($nombre = $this->red->quienUsa($dispositivo, $ip)) {
             throw ValidationException::withMessages([$campo => "La IP {$ip} ya la usa {$nombre} en esta red. Escriba otra."]);
         }
     }
